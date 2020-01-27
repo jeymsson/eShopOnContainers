@@ -7,9 +7,15 @@ services:
 
   sqldata:
     image: mcr.microsoft.com/mssql/server:2017-latest 
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$SA_PASSWORD\" -Q \"SELECT 1\" -b"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
 
   nosqldata:
-    image: mongo
+    image: mongo:4.4.29
 
   basketdata:
     image: redis:alpine
@@ -23,7 +29,8 @@ services:
       context: .
       dockerfile: Services/Identity/Identity.API/Dockerfile
     depends_on:
-      - sqldata
+      sqldata:
+        condition: service_healthy
 
   basket-api:
     image: ${REGISTRY:-eshop}/basket.api:${PLATFORM:-linux}-${TAG:-latest}
@@ -41,8 +48,10 @@ services:
       context: .
       dockerfile: Services/Catalog/Catalog.API/Dockerfile
     depends_on:
-      - sqldata
-      - rabbitmq
+      sqldata:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
   ordering-api:
     image: ${REGISTRY:-eshop}/ordering.api:${PLATFORM:-linux}-${TAG:-latest}
@@ -50,8 +59,10 @@ services:
       context: .
       dockerfile: Services/Ordering/Ordering.API/Dockerfile
     depends_on:
-      - sqldata
-      - rabbitmq
+      sqldata:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
   ordering-backgroundtasks:
     image: ${REGISTRY:-eshop}/ordering.backgroundtasks:${PLATFORM:-linux}-${TAG:-latest}
@@ -59,8 +70,10 @@ services:
       context: .
       dockerfile: Services/Ordering/Ordering.BackgroundTasks/Dockerfile
     depends_on:
-      - sqldata
-      - rabbitmq
+      sqldata:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
   marketing-api:
     image: ${REGISTRY:-eshop}/marketing.api:${PLATFORM:-linux}-${TAG:-latest}
@@ -68,10 +81,14 @@ services:
       context: .
       dockerfile: Services/Marketing/Marketing.API/Dockerfile
     depends_on:
-      - sqldata
-      - nosqldata
-      - identity-api
-      - rabbitmq
+      sqldata:
+        condition: service_healthy
+      nosqldata:
+        condition: service_started
+      identity-api:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
 
   payment-api:
     image: ${REGISTRY:-eshop}/payment.api:${PLATFORM:-linux}-${TAG:-latest}
@@ -96,7 +113,8 @@ services:
       context: .
       dockerfile: Services/Webhooks/Webhooks.API/Dockerfile
     depends_on:
-      - sqldata
+      sqldata:
+        condition: service_healthy
 
   mobileshoppingapigw:
     image: envoyproxy/envoy:v1.11.1
@@ -110,14 +128,22 @@ services:
       context: .
       dockerfile: ApiGateways/Mobile.Bff.Shopping/aggregator/Dockerfile
     depends_on:
-      - nosqldata
-      - sqldata
-      - identity-api
-      - rabbitmq
-      - ordering-api
-      - marketing-api
-      - catalog-api
-      - basket-api
+      nosqldata:
+        condition: service_started
+      sqldata:
+        condition: service_healthy
+      identity-api:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      ordering-api:
+        condition: service_started
+      marketing-api:
+        condition: service_started
+      catalog-api:
+        condition: service_started
+      basket-api:
+        condition: service_started
 
   webshoppingagg:
     image: ${REGISTRY:-eshop}/webshoppingagg:${PLATFORM:-linux}-${TAG:-latest}
@@ -125,14 +151,22 @@ services:
       context: .
       dockerfile: ApiGateways/Web.Bff.Shopping/aggregator/Dockerfile
     depends_on:
-      - nosqldata
-      - sqldata
-      - identity-api
-      - rabbitmq
-      - ordering-api
-      - marketing-api
-      - catalog-api
-      - basket-api
+      nosqldata:
+        condition: service_started
+      sqldata:
+        condition: service_healthy
+      identity-api:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      ordering-api:
+        condition: service_started
+      marketing-api:
+        condition: service_started
+      catalog-api:
+        condition: service_started
+      basket-api:
+        condition: service_started
 
   ordering-signalrhub:
     image: ${REGISTRY:-eshop}/ordering.signalrhub:${PLATFORM:-linux}-${TAG:-latest}
@@ -140,14 +174,22 @@ services:
       context: .
       dockerfile: Services/Ordering/Ordering.SignalrHub/Dockerfile
     depends_on:
-      - nosqldata
-      - sqldata
-      - identity-api
-      - rabbitmq
-      - ordering-api
-      - marketing-api
-      - catalog-api
-      - basket-api
+      nosqldata:
+        condition: service_started
+      sqldata:
+        condition: service_healthy
+      identity-api:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      ordering-api:
+        condition: service_started
+      marketing-api:
+        condition: service_started
+      catalog-api:
+        condition: service_started
+      basket-api:
+        condition: service_started
 
   webstatus:
     image: ${REGISTRY:-eshop}/webstatus:${PLATFORM:-linux}-${TAG:-latest}

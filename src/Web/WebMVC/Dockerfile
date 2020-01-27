@@ -51,7 +51,45 @@ RUN dotnet restore "eShopOnContainers-ServicesAndWebApps.sln"
 
 COPY . .
 WORKDIR /src/Web/WebMVC
-RUN dotnet publish --no-restore -c Release -o /app
+RUN set -eux; \
+    mkdir -p wwwroot/lib/jquery \
+        wwwroot/lib/bootstrap/dist/css \
+        wwwroot/lib/bootstrap/dist/js \
+        wwwroot/lib/jquery-validation-unobtrusive \
+        wwwroot/lib/jquery-validate \
+        wwwroot/lib/toastr \
+        wwwroot/lib/@microsoft/signalr/dist/browser; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery@3.4.1/dist/jquery.js \
+        -o wwwroot/lib/jquery/jquery.js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery@3.4.1/dist/jquery.min.js \
+        -o wwwroot/lib/jquery/jquery.min.js; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.3.1/dist/css/bootstrap.css \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.css; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.3.1/dist/css/bootstrap.css.map \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.css.map; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.3.1/dist/css/bootstrap.min.css \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.min.css; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.3.1/dist/css/bootstrap.min.css.map \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.min.css.map; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.3.1/dist/js/bootstrap.js \
+        -o wwwroot/lib/bootstrap/dist/js/bootstrap.js; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.3.1/dist/js/bootstrap.min.js \
+        -o wwwroot/lib/bootstrap/dist/js/bootstrap.min.js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery-validation-unobtrusive@3.2.11/dist/jquery.validate.unobtrusive.js \
+        -o wwwroot/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery-validation-unobtrusive@3.2.11/dist/jquery.validate.unobtrusive.min.js \
+        -o wwwroot/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery-validation@1.19.0/dist/jquery.validate.js \
+        -o wwwroot/lib/jquery-validate/jquery.validate.js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery-validation@1.19.0/dist/jquery.validate.min.js \
+        -o wwwroot/lib/jquery-validate/jquery.validate.min.js; \
+    curl -fsSL --retry 3 https://unpkg.com/toastr@2.1.4/build/toastr.min.js \
+        -o wwwroot/lib/toastr/toastr.min.js; \
+    curl -fsSL --retry 3 https://unpkg.com/@microsoft/signalr@3.0.1/dist/browser/signalr.js \
+        -o wwwroot/lib/@microsoft/signalr/dist/browser/signalr.js; \
+    curl -fsSL --retry 3 https://unpkg.com/@microsoft/signalr@3.0.1/dist/browser/signalr.min.js \
+        -o wwwroot/lib/@microsoft/signalr/dist/browser/signalr.min.js; \
+    dotnet publish --no-restore -c Release -o /app -p:LibraryRestore=False
 
 FROM build AS publish
 

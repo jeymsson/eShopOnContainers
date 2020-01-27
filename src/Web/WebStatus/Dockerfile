@@ -50,7 +50,27 @@ COPY "NuGet.config" "NuGet.config"
 RUN dotnet restore "eShopOnContainers-ServicesAndWebApps.sln"
 COPY . .
 WORKDIR /src/Web/WebStatus
-RUN dotnet publish --no-restore -c Release -o /app
+RUN set -eux; \
+    mkdir -p wwwroot/lib/jquery \
+        wwwroot/lib/bootstrap/dist/css \
+        wwwroot/lib/bootstrap/dist/js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery@3.4.1/dist/jquery.js \
+        -o wwwroot/lib/jquery/jquery.js; \
+    curl -fsSL --retry 3 https://unpkg.com/jquery@3.4.1/dist/jquery.min.js \
+        -o wwwroot/lib/jquery/jquery.min.js; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.1.3/dist/css/bootstrap.css \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.css; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.1.3/dist/css/bootstrap.css.map \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.css.map; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.1.3/dist/css/bootstrap.min.css \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.min.css; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.1.3/dist/css/bootstrap.min.css.map \
+        -o wwwroot/lib/bootstrap/dist/css/bootstrap.min.css.map; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.1.3/dist/js/bootstrap.js \
+        -o wwwroot/lib/bootstrap/dist/js/bootstrap.js; \
+    curl -fsSL --retry 3 https://unpkg.com/bootstrap@4.1.3/dist/js/bootstrap.min.js \
+        -o wwwroot/lib/bootstrap/dist/js/bootstrap.min.js; \
+    dotnet publish --no-restore -c Release -o /app -p:LibraryRestore=False
 
 FROM build AS publish
 
@@ -58,4 +78,3 @@ FROM base AS final
 WORKDIR /app
 COPY --from=publish /app .
 ENTRYPOINT ["dotnet", "WebStatus.dll"]
-
